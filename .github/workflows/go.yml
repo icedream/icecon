@@ -1,22 +1,158 @@
-name: Go
+name: CI
 
-on: [push]
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
 
 jobs:
-
-  build:
-    name: Build
+  test:
+    name: Test
     runs-on: ubuntu-latest
     steps:
-
-      - name: Set up Go 1.22
-        uses: actions/setup-go@v5
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Set up Go
+        uses: actions/setup-go@v7
         with:
-          go-version: 1.22
-        id: go
+          go-version: 'stable'
+      - name: Run tests
+        run: go test ./...
 
-      - name: Check out code into the Go module directory
-        uses: actions/checkout@v4
+  build:
+    name: Build ${{ matrix.goos }}/${{ matrix.goarch }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - goos: linux
+            goarch: amd64
+            binary: icecon-linux-amd64
+            artifact: binary-linux-amd64
+          - goos: linux
+            goarch: "386"
+            binary: icecon-linux-386
+            artifact: binary-linux-386
+          - goos: linux
+            goarch: arm
+            goarm: "5"
+            binary: icecon-linux-arm
+            artifact: binary-linux-arm
+          - goos: windows
+            goarch: amd64
+            binary: icecon-windows-amd64.exe
+            artifact: unsigned-windows-amd64
+          - goos: windows
+            goarch: "386"
+            binary: icecon-windows-386.exe
+            artifact: unsigned-windows-386
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: 'stable'
+      - name: Generate sources and Windows resources
+        run: go generate ./...
+      - name: Build binary
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+          GOARM: ${{ matrix.goarm }}
+          CGO_ENABLED: "0"
+          OUTPUT: dist/${{ matrix.binary }}
+        run: |
+          mkdir -p dist
+          go build -trimpath -ldflags='-s -w' -o "$OUTPUT" ./cmd/icecon
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/${{ matrix.binary }}
+          if-no-files-found: error
+          retention-days: 1
 
-      - name: Build icecon binary
-        run: go build -v ./cmd/icecon
+  sign-windows:
+    name: Sign Windows binaries
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    concurrency:
+      group: signing
+      cancel-in-progress: false
+    steps:
+      - name: Download unsigned Windows binaries
+        uses: actions/download-artifact@v8
+        with:
+          pattern: unsigned-windows-*
+          path: artifacts
+          merge-multiple: false
+      - name: Prepare signed output
+        run: mkdir -p signed
+      - name: Sign Windows amd64
+        uses: icedream/sign-with-osslsignserver-action@7425d525e730035301735d225c2dd4da025d13c2
+        with:
+          url: ${{ secrets.OSSLSIGNSERVER_URL }}
+          api-key-secret: ${{ secrets.OSSLSIGNSERVER_API_KEY_SECRET }}
+          profile: ${{ vars.OSSLSIGNSERVER_PROFILE }}
+          file: artifacts/unsigned-windows-amd64/icecon-windows-amd64.exe
+          output: signed/icecon-windows-amd64.exe
+          description: IceCon RCON client
+          description-url: https://github.com/icedream/icecon
+      - name: Sign Windows 386
+        uses: icedream/sign-with-osslsignserver-action@7425d525e730035301735d225c2dd4da025d13c2
+        with:
+          url: ${{ secrets.OSSLSIGNSERVER_URL }}
+          api-key-secret: ${{ secrets.OSSLSIGNSERVER_API_KEY_SECRET }}
+          profile: ${{ vars.OSSLSIGNSERVER_PROFILE }}
+          file: artifacts/unsigned-windows-386/icecon-windows-386.exe
+          output: signed/icecon-windows-386.exe
+          description: IceCon RCON client
+          description-url: https://github.com/icedream/icecon
+      - name: Upload signed Windows amd64
+        uses: actions/upload-artifact@v7
+        with:
+          name: binary-windows-amd64
+          path: signed/icecon-windows-amd64.exe
+          if-no-files-found: error
+          retention-days: 1
+      - name: Upload signed Windows 386
+        uses: actions/upload-artifact@v7
+        with:
+          name: binary-windows-386
+          path: signed/icecon-windows-386.exe
+          if-no-files-found: error
+          retention-days: 1
+
+  release:
+    name: Publish GitHub release
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [build, sign-windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+      - name: Select binaries and generate checksums
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp artifacts/binary-linux-amd64/icecon-linux-amd64 dist/
+          cp artifacts/binary-linux-386/icecon-linux-386 dist/
+          cp artifacts/binary-linux-arm/icecon-linux-arm dist/
+          cp artifacts/binary-windows-amd64/icecon-windows-amd64.exe dist/
+          cp artifacts/binary-windows-386/icecon-windows-386.exe dist/
+          (cd dist && sha256sum icecon-* > SHA256SUMS)
+      - name: Publish release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: dist/*
+          fail_on_unmatched_files: true
+          generate_release_notes: true
