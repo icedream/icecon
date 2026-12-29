@@ -51,7 +51,10 @@ func main() {
 	kingpin.Parse()
 
 	// If no arguments, fall back to running the shell
-	wantGui := (*argAddressTCP == nil && *flagCommand == "") || *flagGui
+	wantGui := *argAddressTCP == nil && *flagCommand == ""
+	if flagGui != nil && *flagGui {
+		wantGui = true
+	}
 
 	// Command-line shell doesn't support starting up without arguments
 	// but graphical Windows UI does
