@@ -20,7 +20,6 @@ var (
 		"Server IP/hostname and port, written as \"server:port\".")
 	argPassword = kingpin.Arg("password", "The RCON password.")
 
-	password string
 )
 
 func usage() {
@@ -73,7 +72,7 @@ func main() {
 	}
 
 	// Get password
-	password = *argPasswordStr
+	rconClient.SetPassword(*argPasswordStr)
 
 	// Run one-off command?
 	if *flagCommand != "" {
