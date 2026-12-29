@@ -11,10 +11,10 @@ import (
 )
 
 type connectDialogUI struct {
-	label_2      *walk.Label
-	rconAddress  *walk.LineEdit
-	rconPassword *walk.LineEdit
 	label        *walk.Label
+	rconAddress  *walk.LineEdit
+	label_2      *walk.Label
+	rconPassword *walk.LineEdit
 	cancel       *walk.PushButton
 	ok           *walk.PushButton
 }
@@ -43,16 +43,26 @@ func (w *connectDialog) init(owner walk.Form) (err error) {
 	if err := w.SetTitle(`Connect to...`); err != nil {
 		return err
 	}
+	gridLayout := walk.NewGridLayout()
+	if err := w.SetLayout(gridLayout); err != nil {
+		return err
+	}
+	if err := gridLayout.SetMargins(walk.Margins{9, 9, 9, 9}); err != nil {
+		return err
+	}
+	if err := gridLayout.SetSpacing(6); err != nil {
+		return err
+	}
 
-	// label_2
-	if w.ui.label_2, err = walk.NewLabel(w); err != nil {
+	// label
+	if w.ui.label, err = walk.NewLabel(w); err != nil {
 		return err
 	}
-	w.ui.label_2.SetName("label_2")
-	if err := w.ui.label_2.SetBounds(walk.Rectangle{10, 36, 50, 16}); err != nil {
+	w.ui.label.SetName("label")
+	if err := w.ui.label.SetText(`Address (IP:Port):`); err != nil {
 		return err
 	}
-	if err := w.ui.label_2.SetText(`Password:`); err != nil {
+	if err := gridLayout.SetRange(w.ui.label, walk.Rectangle{0, 0, 1, 1}); err != nil {
 		return err
 	}
 
@@ -61,7 +71,19 @@ func (w *connectDialog) init(owner walk.Form) (err error) {
 		return err
 	}
 	w.ui.rconAddress.SetName("rconAddress")
-	if err := w.ui.rconAddress.SetBounds(walk.Rectangle{104, 10, 291, 20}); err != nil {
+	if err := gridLayout.SetRange(w.ui.rconAddress, walk.Rectangle{1, 0, 3, 1}); err != nil {
+		return err
+	}
+
+	// label_2
+	if w.ui.label_2, err = walk.NewLabel(w); err != nil {
+		return err
+	}
+	w.ui.label_2.SetName("label_2")
+	if err := w.ui.label_2.SetText(`Password:`); err != nil {
+		return err
+	}
+	if err := gridLayout.SetRange(w.ui.label_2, walk.Rectangle{0, 1, 1, 1}); err != nil {
 		return err
 	}
 
@@ -70,20 +92,8 @@ func (w *connectDialog) init(owner walk.Form) (err error) {
 		return err
 	}
 	w.ui.rconPassword.SetName("rconPassword")
-	if err := w.ui.rconPassword.SetBounds(walk.Rectangle{104, 36, 291, 20}); err != nil {
-		return err
-	}
 	w.ui.rconPassword.SetPasswordMode(true)
-
-	// label
-	if w.ui.label, err = walk.NewLabel(w); err != nil {
-		return err
-	}
-	w.ui.label.SetName("label")
-	if err := w.ui.label.SetBounds(walk.Rectangle{10, 10, 88, 16}); err != nil {
-		return err
-	}
-	if err := w.ui.label.SetText(`Address (IP:Port):`); err != nil {
+	if err := gridLayout.SetRange(w.ui.rconPassword, walk.Rectangle{1, 1, 3, 1}); err != nil {
 		return err
 	}
 
@@ -92,10 +102,10 @@ func (w *connectDialog) init(owner walk.Form) (err error) {
 		return err
 	}
 	w.ui.cancel.SetName("cancel")
-	if err := w.ui.cancel.SetBounds(walk.Rectangle{239, 60, 75, 23}); err != nil {
+	if err := w.ui.cancel.SetText(`Cancel`); err != nil {
 		return err
 	}
-	if err := w.ui.cancel.SetText(`Cancel`); err != nil {
+	if err := gridLayout.SetRange(w.ui.cancel, walk.Rectangle{2, 2, 1, 1}); err != nil {
 		return err
 	}
 
@@ -104,10 +114,10 @@ func (w *connectDialog) init(owner walk.Form) (err error) {
 		return err
 	}
 	w.ui.ok.SetName("ok")
-	if err := w.ui.ok.SetBounds(walk.Rectangle{320, 60, 75, 23}); err != nil {
+	if err := w.ui.ok.SetText(`OK`); err != nil {
 		return err
 	}
-	if err := w.ui.ok.SetText(`OK`); err != nil {
+	if err := gridLayout.SetRange(w.ui.ok, walk.Rectangle{3, 2, 1, 1}); err != nil {
 		return err
 	}
 
