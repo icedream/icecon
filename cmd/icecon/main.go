@@ -87,7 +87,7 @@ func main() {
 		}
 
 		// Receive
-		msg, err := rconClient.Receive()
+		msg, err := rconClient.ReceiveWithTimeout(rcon.CommandReceiveTimeout)
 		if err != nil {
 			log.Fatal(err)
 			return

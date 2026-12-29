@@ -60,7 +60,7 @@ func (ui *consoleUserInterface) Run() error {
 			log.Println(err)
 			continue
 		}
-		msg, err := ui.rcon.Receive()
+		msg, err := ui.rcon.ReceiveWithTimeout(rcon.CommandReceiveTimeout)
 		if err != nil {
 			log.Println(err)
 			continue
