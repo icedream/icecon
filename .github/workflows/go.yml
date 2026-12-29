@@ -83,10 +83,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Install GUI test dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y wine xvfb xdotool xclip python3
+      - name: Build UI test image
+        run: docker build -f Dockerfile.ui-test -t icecon-ui-test:local .
       - name: Download Linux binary
         uses: actions/download-artifact@v8
         with:
@@ -99,10 +97,11 @@ jobs:
           path: dist/windows
       - name: Run UI and RCON tests
         run: |
-          chmod +x dist/linux/icecon-linux-amd64
-          xvfb-run -a -s '-screen 0 1280x1024x24' python3 scripts/ui_test.py \
-            --linux-binary dist/linux/icecon-linux-amd64 \
-            --windows-binary dist/windows/icecon-windows-amd64.exe
+          docker run --rm \
+            -v "$PWD:/src:ro" \
+            -v "$PWD/dist:/dist:ro" \
+            icecon-ui-test:local \
+            bash -c 'cp /dist/linux/icecon-linux-amd64 /tmp/icecon-linux && cp /dist/windows/icecon-windows-amd64.exe /tmp/icecon-windows.exe && chmod +x /tmp/icecon-linux && cd /src && xvfb-run -a -s "-screen 0 1280x1024x24" python3 scripts/ui_test.py --linux-binary /tmp/icecon-linux --windows-binary /tmp/icecon-windows.exe'
 
   sign-windows:
     name: Sign Windows binaries
