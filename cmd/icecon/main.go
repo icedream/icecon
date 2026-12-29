@@ -17,7 +17,7 @@ var (
 		"Run a one-off command and then exit.").
 		Short('c').String()
 	flagReceiveTimeout = kingpin.Flag("rcon-timeout",
-		"Timeout for RCON responses.").
+		"Timeout for RCON responses. Zero disables the timeout.").
 		Default("10s").Duration()
 	argAddress = kingpin.Arg("address",
 		"Server IP/hostname and port, written as \"server:port\".")
@@ -67,8 +67,8 @@ func main() {
 		kingpin.Parse()
 	}
 
-	if *flagReceiveTimeout <= 0 {
-		log.Fatal("rcon-timeout must be greater than zero")
+	if *flagReceiveTimeout < 0 {
+		log.Fatal("rcon-timeout must not be negative")
 		return
 	}
 

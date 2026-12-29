@@ -83,3 +83,30 @@ func TestReceiveTimeoutReceivesResponse(t *testing.T) {
 		t.Fatalf("unexpected message: %#v", msg)
 	}
 }
+
+func TestReceiveTimeoutZeroDisablesDeadline(t *testing.T) {
+	server := listenTestUDP(t)
+	go func() {
+		buffer := make([]byte, 1024)
+		_, peer, err := server.ReadFromUDP(buffer)
+		if err != nil {
+			return
+		}
+		time.Sleep(100 * time.Millisecond)
+		_, _ = server.WriteToUDP([]byte("\xff\xff\xff\xffprint ok\x00"), peer)
+	}()
+
+	client := newTestClient(t, server.LocalAddr().String())
+	client.SetReceiveTimeout(0)
+	if err := client.Send("status"); err != nil {
+		t.Fatalf("Send: %v", err)
+	}
+
+	msg, err := client.Receive()
+	if err != nil {
+		t.Fatalf("Receive with zero timeout: %v", err)
+	}
+	if msg.Name != "print" || string(msg.Data) != "ok" {
+		t.Fatalf("unexpected message: %#v", msg)
+	}
+}
