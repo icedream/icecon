@@ -97,7 +97,7 @@ jobs:
           path: dist/windows
       - name: Run UI and RCON tests
         run: |
-          docker run --rm \
+          docker run --rm --init \
             -v "$PWD:/src:ro" \
             -v "$PWD/dist:/dist:ro" \
             icecon-ui-test:local \
