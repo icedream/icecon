@@ -32,7 +32,7 @@ func newTestClient(t *testing.T, address string) *Client {
 	return client
 }
 
-func TestReceiveWithTimeoutExpires(t *testing.T) {
+func TestReceiveTimeoutExpires(t *testing.T) {
 	server := listenTestUDP(t)
 	go func() {
 		buffer := make([]byte, 1024)
@@ -44,7 +44,8 @@ func TestReceiveWithTimeoutExpires(t *testing.T) {
 		t.Fatalf("Send: %v", err)
 	}
 
-	msg, err := client.ReceiveWithTimeout(100 * time.Millisecond)
+	client.SetReceiveTimeout(100 * time.Millisecond)
+	msg, err := client.Receive()
 	if err == nil {
 		t.Fatal("expected a timeout error")
 	}
@@ -57,7 +58,7 @@ func TestReceiveWithTimeoutExpires(t *testing.T) {
 	}
 }
 
-func TestReceiveWithTimeoutReceivesResponse(t *testing.T) {
+func TestReceiveTimeoutReceivesResponse(t *testing.T) {
 	server := listenTestUDP(t)
 	go func() {
 		buffer := make([]byte, 1024)
@@ -73,9 +74,10 @@ func TestReceiveWithTimeoutReceivesResponse(t *testing.T) {
 		t.Fatalf("Send: %v", err)
 	}
 
-	msg, err := client.ReceiveWithTimeout(time.Second)
+	client.SetReceiveTimeout(time.Second)
+	msg, err := client.Receive()
 	if err != nil {
-		t.Fatalf("ReceiveWithTimeout: %v", err)
+		t.Fatalf("Receive: %v", err)
 	}
 	if msg.Name != "print" || string(msg.Data) != "ok" {
 		t.Fatalf("unexpected message: %#v", msg)

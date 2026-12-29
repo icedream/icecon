@@ -16,6 +16,9 @@ var (
 	flagCommand = kingpin.Flag("command",
 		"Run a one-off command and then exit.").
 		Short('c').String()
+	flagReceiveTimeout = kingpin.Flag("rcon-timeout",
+		"Timeout for RCON responses.").
+		Default("10s").Duration()
 	argAddress = kingpin.Arg("address",
 		"Server IP/hostname and port, written as \"server:port\".")
 	argPassword = kingpin.Arg("password", "The RCON password.")
@@ -64,6 +67,11 @@ func main() {
 		kingpin.Parse()
 	}
 
+	if *flagReceiveTimeout <= 0 {
+		log.Fatal("rcon-timeout must be greater than zero")
+		return
+	}
+
 	// Initialize socket
 	rconClient := rcon.NewRconClient()
 	rconClient.InitSocket()
@@ -76,6 +84,9 @@ func main() {
 
 	// Get password
 	rconClient.SetPassword(*argPasswordStr)
+	if *flagCommand != "" || !wantGui {
+		rconClient.SetReceiveTimeout(*flagReceiveTimeout)
+	}
 
 	// Run one-off command?
 	if *flagCommand != "" {
@@ -87,7 +98,7 @@ func main() {
 		}
 
 		// Receive
-		msg, err := rconClient.ReceiveWithTimeout(rcon.CommandReceiveTimeout)
+		msg, err := rconClient.Receive()
 		if err != nil {
 			log.Fatal(err)
 			return

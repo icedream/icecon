@@ -11,13 +11,11 @@ import (
 	quake "github.com/icedream/go-q3net"
 )
 
-// CommandReceiveTimeout bounds receives initiated by command-line interfaces.
-const CommandReceiveTimeout = 10 * time.Second
-
 type Client struct {
-	address    *net.UDPAddr
-	addressStr string
-	password   string
+	address        *net.UDPAddr
+	addressStr     string
+	password       string
+	receiveTimeout time.Duration
 
 	socket       *net.UDPConn
 	socketBuffer []byte
@@ -43,6 +41,11 @@ func (c *Client) SetSocketAddr(addr string) (err error) {
 
 func (c *Client) SetPassword(pw string) {
 	c.password = pw
+}
+
+// SetReceiveTimeout sets the deadline used by Receive. Zero disables it.
+func (c *Client) SetReceiveTimeout(timeout time.Duration) {
+	c.receiveTimeout = timeout
 }
 
 func (c *Client) Address() *net.UDPAddr {
@@ -80,6 +83,12 @@ func (c *Client) udpReceiveAndUnmarshal() (msg *quake.Message, err error) {
 }
 
 func (c *Client) Receive() (msg *quake.Message, err error) {
+	if c.receiveTimeout > 0 {
+		if err = c.socket.SetReadDeadline(time.Now().Add(c.receiveTimeout)); err != nil {
+			return nil, err
+		}
+		defer c.socket.SetReadDeadline(time.Time{})
+	}
 	msg, err = c.udpReceiveAndUnmarshal()
 	if err != nil {
 		return
@@ -88,15 +97,6 @@ func (c *Client) Receive() (msg *quake.Message, err error) {
 		err = errors.New("rcon: Unexpected response from server: " + msg.Name)
 	}
 	return
-}
-
-// ReceiveWithTimeout receives one message with a read deadline and clears it afterward.
-func (c *Client) ReceiveWithTimeout(timeout time.Duration) (msg *quake.Message, err error) {
-	if err = c.socket.SetReadDeadline(time.Now().Add(timeout)); err != nil {
-		return nil, err
-	}
-	defer c.socket.SetReadDeadline(time.Time{})
-	return c.Receive()
 }
 
 func (c *Client) Send(input string) (err error) {
