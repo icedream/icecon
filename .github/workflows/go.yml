@@ -13,9 +13,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Set up Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version: 'stable'
       - name: Run tests
@@ -51,9 +51,9 @@ jobs:
             artifact: unsigned-windows-386
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Set up Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version: 'stable'
       - name: Generate sources and Windows resources
@@ -69,7 +69,7 @@ jobs:
           mkdir -p dist
           go build -trimpath -ldflags='-s -w' -o "$OUTPUT" ./cmd/icecon
       - name: Upload build artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ${{ matrix.artifact }}
           path: dist/${{ matrix.binary }}
@@ -82,16 +82,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Build UI test image
         run: docker build -f Dockerfile.ui-test -t icecon-ui-test:local .
       - name: Download Linux binary
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: binary-linux-amd64
           path: dist/linux
       - name: Download Windows binary
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: unsigned-windows-amd64
           path: dist/windows
@@ -113,7 +113,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Download unsigned Windows binaries
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: unsigned-windows-*
           path: artifacts
@@ -141,14 +141,14 @@ jobs:
           description: IceCon RCON client
           description-url: https://github.com/icedream/icecon
       - name: Upload signed Windows amd64
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: binary-windows-amd64
           path: signed/icecon-windows-amd64.exe
           if-no-files-found: error
           retention-days: 1
       - name: Upload signed Windows 386
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: binary-windows-386
           path: signed/icecon-windows-386.exe
@@ -164,7 +164,7 @@ jobs:
       contents: write
     steps:
       - name: Download release artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: artifacts
       - name: Select binaries and generate checksums
@@ -178,7 +178,7 @@ jobs:
           cp artifacts/binary-windows-386/icecon-windows-386.exe dist/
           (cd dist && sha256sum icecon-* > SHA256SUMS)
       - name: Publish release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3
         with:
           files: dist/*
           fail_on_unmatched_files: true
