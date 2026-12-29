@@ -99,6 +99,7 @@ jobs:
           path: dist/windows
       - name: Run UI and RCON tests
         run: |
+          chmod +x dist/linux/icecon-linux-amd64
           xvfb-run -a -s '-screen 0 1280x1024x24' python3 scripts/ui_test.py \
             --linux-binary dist/linux/icecon-linux-amd64 \
             --windows-binary dist/windows/icecon-windows-amd64.exe
