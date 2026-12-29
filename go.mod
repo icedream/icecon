@@ -7,7 +7,7 @@ require (
 	github.com/icedream/go-q3net v0.1.0
 	github.com/icedream/ui2walk v0.0.0-20160513005918-6f3bcb07a270
 	github.com/josephspurrier/goversioninfo v1.4.0
-	github.com/lxn/walk v0.0.0-20210112085537-c389da54e794
+	github.com/lxn/walk v0.0.0-20210111133331-5023cd5bf5de
 )
 
 require (
