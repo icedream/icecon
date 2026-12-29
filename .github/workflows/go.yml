@@ -76,6 +76,33 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  ui-test:
+    name: UI and RCON tests
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Install GUI test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y wine xvfb xdotool xclip python3
+      - name: Download Linux binary
+        uses: actions/download-artifact@v8
+        with:
+          name: binary-linux-amd64
+          path: dist/linux
+      - name: Download Windows binary
+        uses: actions/download-artifact@v8
+        with:
+          name: unsigned-windows-amd64
+          path: dist/windows
+      - name: Run UI and RCON tests
+        run: |
+          xvfb-run -a -s '-screen 0 1280x1024x24' python3 scripts/ui_test.py \
+            --linux-binary dist/linux/icecon-linux-amd64 \
+            --windows-binary dist/windows/icecon-windows-amd64.exe
+
   sign-windows:
     name: Sign Windows binaries
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
